@@ -6,7 +6,9 @@ export enum WsMessageType {
   Input = "input",
   Control = "control",
   Resize = "resize",
-  SessionEnd = "session_end"
+  SessionEnd = "session_end",
+  PageInfo = "page_info",
+  WebAppInput = "webapp_input"
 }
 
 const WebSocketOutputMessageSchema = z.object({

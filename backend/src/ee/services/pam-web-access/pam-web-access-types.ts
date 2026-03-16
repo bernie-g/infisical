@@ -22,8 +22,27 @@ export enum WsMessageType {
   Input = "input",
   Control = "control",
   Resize = "resize",
-  SessionEnd = "session_end"
+  SessionEnd = "session_end",
+  // WebApp-specific
+  PageInfo = "page_info",
+  WebAppInput = "webapp_input"
 }
+
+// WebApp relay protocol message types (must match proto.go in the gateway CLI)
+export const WebAppMsgType = {
+  Frame: 0x01,
+  PageInfo: 0x02,
+  MouseMove: 0x03,
+  MouseDown: 0x04,
+  MouseUp: 0x05,
+  KeyDown: 0x06,
+  KeyUp: 0x07,
+  KeyChar: 0x08,
+  Scroll: 0x09,
+  Resize: 0x0a,
+  Navigate: 0x0b,
+  Close: 0xff
+} as const;
 
 export enum SessionEndReason {
   SessionCompleted = "Session duration complete. Connection closed.",
@@ -44,15 +63,22 @@ const WebSocketSessionEndMessageSchema = z.object({
   reason: z.nativeEnum(SessionEndReason)
 });
 
+const WebSocketPageInfoMessageSchema = z.object({
+  type: z.literal(WsMessageType.PageInfo),
+  url: z.string(),
+  title: z.string()
+});
+
 export const WebSocketServerMessageSchema = z.discriminatedUnion("type", [
   WebSocketOutputMessageSchema,
-  WebSocketSessionEndMessageSchema
+  WebSocketSessionEndMessageSchema,
+  WebSocketPageInfoMessageSchema
 ]);
 
 export type TWebSocketServerMessage = z.input<typeof WebSocketServerMessageSchema>;
 
 export const WebSocketClientMessageSchema = z.object({
-  type: z.enum([WsMessageType.Input, WsMessageType.Control, WsMessageType.Resize]),
+  type: z.enum([WsMessageType.Input, WsMessageType.Control, WsMessageType.Resize, WsMessageType.WebAppInput]),
   data: z.string()
 });
 

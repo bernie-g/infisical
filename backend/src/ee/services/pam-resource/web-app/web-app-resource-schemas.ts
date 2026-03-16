@@ -67,3 +67,8 @@ export const SanitizedWebAppAccountWithResourceSchema = BasePamAccountSchemaWith
   resourceType: z.literal(PamResource.WebApp),
   credentials: WebAppAccountCredentialsSchema
 });
+
+// Sessions
+export const WebAppSessionCredentialsSchema = WebAppResourceConnectionDetailsSchema.and(
+  WebAppAccountCredentialsSchema
+);

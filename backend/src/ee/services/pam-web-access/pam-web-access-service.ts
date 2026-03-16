@@ -44,6 +44,7 @@ import { TPamSessionDALFactory } from "../pam-session/pam-session-dal";
 import { PamSessionStatus } from "../pam-session/pam-session-enums";
 import { handlePostgresSession } from "./pam-postgres-session-handler";
 import { handleSSHSession } from "./pam-ssh-session-handler";
+import { handleWebAppSession } from "./pam-webapp-session-handler";
 import {
   DEFAULT_WEB_SESSION_DURATION_MS,
   MAX_WEB_SESSIONS_PER_USER,
@@ -58,7 +59,7 @@ import {
   WsMessageType
 } from "./pam-web-access-types";
 
-const SUPPORTED_WEB_ACCESS_RESOURCES = [PamResource.Postgres, PamResource.SSH];
+const SUPPORTED_WEB_ACCESS_RESOURCES = [PamResource.Postgres, PamResource.SSH, PamResource.WebApp];
 
 type TPamWebAccessServiceFactoryDep = {
   pamAccountDAL: Pick<TPamAccountDALFactory, "findById" | "findMetadataByAccountIds">;
@@ -426,7 +427,17 @@ export const pamWebAccessServiceFactory = ({
         encryptedConnectionDetails: resource.encryptedConnectionDetails,
         kmsService
       });
-      const { host, port } = resourceConnectionDetails as { host: string; port: number };
+
+      // URL-based resources (WebApp, Kubernetes) store a URL instead of host/port.
+      let host: string;
+      let port: number;
+      if (resource.resourceType === PamResource.WebApp) {
+        const parsed = new URL((resourceConnectionDetails as { url: string }).url);
+        host = parsed.hostname;
+        port = parsed.port ? Number(parsed.port) : parsed.protocol === "https:" ? 443 : 80;
+      } else {
+        ({ host, port } = resourceConnectionDetails as { host: string; port: number });
+      }
 
       const accountCredentials = await decryptAccountCredentials({
         projectId,
@@ -528,6 +539,8 @@ export const pamWebAccessServiceFactory = ({
           connectionDetails: resourceConnectionDetails as TSSHResourceConnectionDetails,
           credentials: accountCredentials as TSSHAccountCredentials
         });
+      } else if (resource.resourceType === PamResource.WebApp) {
+        handlerResult = await handleWebAppSession(ctx);
       }
 
       // 7. ACTIVATE SESSION

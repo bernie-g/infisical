@@ -7,6 +7,7 @@ import { MySQLSessionCredentialsSchema } from "@app/ee/services/pam-resource/mys
 import { PostgresSessionCredentialsSchema } from "@app/ee/services/pam-resource/postgres/postgres-resource-schemas";
 import { RedisSessionCredentialsSchema } from "@app/ee/services/pam-resource/redis/redis-resource-schemas";
 import { SSHSessionCredentialsSchema } from "@app/ee/services/pam-resource/ssh/ssh-resource-schemas";
+import { WebAppSessionCredentialsSchema } from "@app/ee/services/pam-resource/web-app/web-app-resource-schemas";
 import {
   HttpEventSchema,
   PamSessionCommandLogSchema,
@@ -22,7 +23,8 @@ const SessionCredentialsSchema = z.union([
   PostgresSessionCredentialsSchema,
   MySQLSessionCredentialsSchema,
   KubernetesSessionCredentialsSchema,
-  RedisSessionCredentialsSchema
+  RedisSessionCredentialsSchema,
+  WebAppSessionCredentialsSchema
 ]);
 
 export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
