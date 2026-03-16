@@ -4,6 +4,7 @@ import { KmsDataKey } from "@app/services/kms/kms-types";
 
 import { decryptAccountCredentials } from "../pam-account/pam-account-fns";
 import { getActiveDirectoryResourceListItem } from "./active-directory/active-directory-resource-fns";
+import { getWebAppResourceListItem } from "./web-app/web-app-resource-fns";
 import { getAwsIamResourceListItem } from "./aws-iam/aws-iam-resource-fns";
 import { getKubernetesResourceListItem } from "./kubernetes/kubernetes-resource-fns";
 import { getMySQLResourceListItem } from "./mysql/mysql-resource-fns";
@@ -20,7 +21,8 @@ export const listResourceOptions = () => {
     getKubernetesResourceListItem(),
     getRedisResourceListItem(),
     getWindowsResourceListItem(),
-    getActiveDirectoryResourceListItem()
+    getActiveDirectoryResourceListItem(),
+    getWebAppResourceListItem()
   ].sort((a, b) => a.name.localeCompare(b.name));
 };
 

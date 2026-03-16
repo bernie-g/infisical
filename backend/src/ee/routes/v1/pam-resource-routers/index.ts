@@ -39,6 +39,11 @@ import {
   SanitizedWindowsResourceSchema,
   UpdateWindowsResourceSchema
 } from "@app/ee/services/pam-resource/windows-server/windows-server-resource-schemas";
+import {
+  CreateWebAppResourceSchema,
+  SanitizedWebAppResourceSchema,
+  UpdateWebAppResourceSchema
+} from "@app/ee/services/pam-resource/web-app/web-app-resource-schemas";
 
 import {
   registerActiveDirectoryRelatedResourcesEndpoint,
@@ -122,5 +127,14 @@ export const PAM_RESOURCE_REGISTER_ROUTER_MAP: Record<PamResource, (server: Fast
       updateResourceSchema: UpdateActiveDirectoryResourceSchema
     });
     registerActiveDirectoryRelatedResourcesEndpoint(server);
+  },
+  [PamResource.WebApp]: async (server: FastifyZodProvider) => {
+    registerPamResourceEndpoints({
+      server,
+      resourceType: PamResource.WebApp,
+      resourceResponseSchema: SanitizedWebAppResourceSchema,
+      createResourceSchema: CreateWebAppResourceSchema,
+      updateResourceSchema: UpdateWebAppResourceSchema
+    });
   }
 };

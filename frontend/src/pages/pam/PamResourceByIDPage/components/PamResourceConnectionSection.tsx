@@ -206,6 +206,8 @@ const ConnectionDetailsContent = ({ resource }: Props) => {
       );
     case PamResourceType.ActiveDirectory:
       return <ActiveDirectoryConnectionDetails connectionDetails={resource.connectionDetails} />;
+    case PamResourceType.WebApp:
+      return <KubernetesConnectionDetails connectionDetails={resource.connectionDetails} />;
     default:
       return null;
   }

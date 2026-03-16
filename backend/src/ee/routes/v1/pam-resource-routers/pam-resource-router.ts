@@ -34,6 +34,10 @@ import {
   SanitizedWindowsResourceSchema,
   WindowsResourceListItemSchema
 } from "@app/ee/services/pam-resource/windows-server/windows-server-resource-schemas";
+import {
+  SanitizedWebAppResourceSchema,
+  WebAppResourceListItemSchema
+} from "@app/ee/services/pam-resource/web-app/web-app-resource-schemas";
 import { OrderByDirection } from "@app/lib/types";
 import { readLimit } from "@app/server/config/rateLimiter";
 import { verifyAuth } from "@app/server/plugins/auth/verify-auth";
@@ -47,7 +51,8 @@ const SanitizedResourceSchema = z.discriminatedUnion("resourceType", [
   SanitizedAwsIamResourceSchema,
   SanitizedRedisResourceSchema,
   SanitizedWindowsResourceSchema,
-  SanitizedActiveDirectoryResourceSchema
+  SanitizedActiveDirectoryResourceSchema,
+  SanitizedWebAppResourceSchema
 ]);
 
 const ResourceOptionsSchema = z.discriminatedUnion("resource", [
@@ -58,7 +63,8 @@ const ResourceOptionsSchema = z.discriminatedUnion("resource", [
   AwsIamResourceListItemSchema,
   RedisResourceListItemSchema,
   WindowsResourceListItemSchema,
-  ActiveDirectoryResourceListItemSchema
+  ActiveDirectoryResourceListItemSchema,
+  WebAppResourceListItemSchema
 ]);
 
 export const registerPamResourceRouter = async (server: FastifyZodProvider) => {

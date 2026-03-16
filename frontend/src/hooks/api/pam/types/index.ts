@@ -14,6 +14,7 @@ import { TPostgresAccount, TPostgresResource } from "./postgres-resource";
 import { TRedisAccount, TRedisResource } from "./redis-resource";
 import { TSSHAccount, TSSHResource } from "./ssh-resource";
 import { TWindowsAccount, TWindowsResource } from "./windows-server-resource";
+import { TWebAppAccount, TWebAppResource } from "./web-app-resource";
 
 export * from "./active-directory-resource";
 export * from "./aws-iam-resource";
@@ -23,6 +24,7 @@ export * from "./postgres-resource";
 export * from "./redis-resource";
 export * from "./ssh-resource";
 export * from "./windows-server-resource";
+export * from "./web-app-resource";
 
 export type TPamResource =
   | TPostgresResource
@@ -32,7 +34,8 @@ export type TPamResource =
   | TAwsIamResource
   | TKubernetesResource
   | TWindowsResource
-  | TActiveDirectoryResource;
+  | TActiveDirectoryResource
+  | TWebAppResource;
 
 export type TPamAccount =
   | TPostgresAccount
@@ -42,7 +45,8 @@ export type TPamAccount =
   | TAwsIamAccount
   | TKubernetesAccount
   | TWindowsAccount
-  | TActiveDirectoryAccount;
+  | TActiveDirectoryAccount
+  | TWebAppAccount;
 
 export type TPamFolder = {
   id: string;

@@ -838,10 +838,9 @@ export const pamAccountServiceFactory = ({
     }
 
     const { host, port } =
-      resourceType !== PamResource.Kubernetes
-        ? connectionDetails
-        : (() => {
-            const url = new URL(connectionDetails.url);
+      resourceType === PamResource.Kubernetes || resourceType === PamResource.WebApp
+        ? (() => {
+            const url = new URL((connectionDetails as { url: string }).url);
             let portNumber: number | undefined;
             if (url.port) {
               portNumber = Number(url.port);
@@ -852,7 +851,8 @@ export const pamAccountServiceFactory = ({
               host: url.hostname,
               port: portNumber
             };
-          })();
+          })()
+        : (connectionDetails as { host: string; port: number });
 
     const gatewayConnectionDetails = await gatewayV2Service.getPAMConnectionDetails({
       gatewayId,

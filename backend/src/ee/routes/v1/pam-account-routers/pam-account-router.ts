@@ -13,6 +13,7 @@ import { SanitizedPostgresAccountWithResourceSchema } from "@app/ee/services/pam
 import { SanitizedRedisAccountWithResourceSchema } from "@app/ee/services/pam-resource/redis/redis-resource-schemas";
 import { SanitizedSSHAccountWithResourceSchema } from "@app/ee/services/pam-resource/ssh/ssh-resource-schemas";
 import { SanitizedWindowsAccountWithResourceSchema } from "@app/ee/services/pam-resource/windows-server/windows-server-resource-schemas";
+import { SanitizedWebAppAccountWithResourceSchema } from "@app/ee/services/pam-resource/web-app/web-app-resource-schemas";
 import { BadRequestError } from "@app/lib/errors";
 import { logger } from "@app/lib/logger";
 import { ms } from "@app/lib/ms";
@@ -31,7 +32,8 @@ const SanitizedAccountSchema = z
     SanitizedRedisAccountWithResourceSchema,
     SanitizedAwsIamAccountWithResourceSchema,
     SanitizedWindowsAccountWithResourceSchema,
-    SanitizedActiveDirectoryAccountWithResourceSchema
+    SanitizedActiveDirectoryAccountWithResourceSchema,
+    SanitizedWebAppAccountWithResourceSchema
   ])
   .and(
     z.object({
@@ -258,6 +260,7 @@ export const registerPamAccountRouter = async (server: FastifyZodProvider) => {
           GatewayAccessResponseSchema.extend({ resourceType: z.literal(PamResource.Redis) }),
           GatewayAccessResponseSchema.extend({ resourceType: z.literal(PamResource.SSH) }),
           GatewayAccessResponseSchema.extend({ resourceType: z.literal(PamResource.Kubernetes) }),
+          GatewayAccessResponseSchema.extend({ resourceType: z.literal(PamResource.WebApp) }),
           // AWS IAM (no gateway, returns console URL)
           z.object({
             sessionId: z.string(),
