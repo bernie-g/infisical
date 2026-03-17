@@ -32,6 +32,7 @@ export const decryptSession = async (
 ) => {
   return {
     ...session,
+    hasReplayTrace: Boolean(session.encryptedReplayTraceBlob),
     logs: session.encryptedLogsBlob
       ? await decryptSessionCommandLogs({
           projectId,

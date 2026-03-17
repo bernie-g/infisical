@@ -14,7 +14,7 @@ import { ProjectPermissionPamSessionActions, ProjectPermissionSub } from "../per
 import { TPamSessionDALFactory } from "./pam-session-dal";
 import { PamSessionStatus } from "./pam-session-enums";
 import { decryptSession } from "./pam-session-fns";
-import { TUpdateSessionLogsDTO } from "./pam-session-types";
+import { TUpdateSessionLogsDTO, TUpdateSessionReplayTraceDTO } from "./pam-session-types";
 
 type TPamSessionServiceFactoryDep = {
   pamSessionDAL: TPamSessionDALFactory;
@@ -157,6 +157,95 @@ export const pamSessionServiceFactory = ({
     return { session: updatedSession, projectId: project.id };
   };
 
+  const updateReplayTraceById = async ({ sessionId, trace }: TUpdateSessionReplayTraceDTO, actor: OrgServiceActor) => {
+    if (actor.type !== ActorType.IDENTITY) {
+      throw new ForbiddenRequestError({ message: "Only gateways can perform this action" });
+    }
+
+    const session = await pamSessionDAL.findById(sessionId);
+    if (!session) throw new NotFoundError({ message: `Session with ID '${sessionId}' not found` });
+
+    if (session.encryptedReplayTraceBlob) {
+      throw new BadRequestError({ message: "Cannot update replay trace for sessions with existing replay trace" });
+    }
+
+    const project = await projectDAL.findById(session.projectId);
+    if (!project) throw new NotFoundError({ message: `Project with ID '${session.projectId}' not found` });
+
+    const { permission } = await permissionService.getOrgPermission({
+      actor: actor.type,
+      actorId: actor.id,
+      orgId: project.orgId,
+      actorAuthMethod: actor.authMethod,
+      actorOrgId: actor.orgId,
+      scope: OrganizationActionScope.Any
+    });
+
+    ForbiddenError.from(permission).throwUnlessCan(
+      OrgPermissionGatewayActions.CreateGateways,
+      OrgPermissionSubjects.Gateway
+    );
+
+    if (session.gatewayIdentityId && session.gatewayIdentityId !== actor.id) {
+      throw new ForbiddenRequestError({
+        message: "Identity does not have access to update replay trace for this session"
+      });
+    }
+
+    const { encryptor } = await kmsService.createCipherPairWithDataKey({
+      type: KmsDataKey.SecretManager,
+      projectId: session.projectId
+    });
+
+    const { cipherTextBlob } = encryptor({
+      plainText: trace
+    });
+
+    const updatedSession = await pamSessionDAL.updateById(sessionId, {
+      encryptedReplayTraceBlob: cipherTextBlob
+    });
+
+    return { session: updatedSession, projectId: project.id };
+  };
+
+  const getReplayTraceById = async (sessionId: string, actor: OrgServiceActor) => {
+    const session = await pamSessionDAL.findById(sessionId);
+    if (!session) throw new NotFoundError({ message: `Session with ID '${sessionId}' not found` });
+
+    const { permission } = await permissionService.getProjectPermission({
+      actor: actor.type,
+      actorAuthMethod: actor.authMethod,
+      actorId: actor.id,
+      actorOrgId: actor.orgId,
+      projectId: session.projectId,
+      actionProjectType: ActionProjectType.PAM
+    });
+
+    ForbiddenError.from(permission).throwUnlessCan(
+      ProjectPermissionPamSessionActions.Read,
+      ProjectPermissionSub.PamSessions
+    );
+
+    if (!session.encryptedReplayTraceBlob) {
+      throw new NotFoundError({ message: `Replay trace for session '${sessionId}' not found` });
+    }
+
+    const { decryptor } = await kmsService.createCipherPairWithDataKey({
+      type: KmsDataKey.SecretManager,
+      projectId: session.projectId
+    });
+
+    const trace = decryptor({
+      cipherTextBlob: session.encryptedReplayTraceBlob
+    });
+
+    return {
+      trace,
+      session,
+      projectId: session.projectId
+    };
+  };
+
   const endSessionById = async (sessionId: string, actor: OrgServiceActor) => {
     const session = await pamSessionDAL.findById(sessionId);
     if (!session) throw new NotFoundError({ message: `Session with ID '${sessionId}' not found` });
@@ -209,5 +298,5 @@ export const pamSessionServiceFactory = ({
     return { session: updatedSession, projectId: project.id };
   };
 
-  return { getById, list, updateLogsById, endSessionById };
+  return { getById, list, updateLogsById, updateReplayTraceById, getReplayTraceById, endSessionById };
 };

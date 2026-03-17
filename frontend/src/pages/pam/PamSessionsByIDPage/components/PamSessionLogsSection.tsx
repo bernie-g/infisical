@@ -1,6 +1,7 @@
 import { faUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
+import { Tab, TabList, TabPanel, Tabs } from "@app/components/v2";
 import {
   PamResourceType,
   THttpEvent,
@@ -11,6 +12,7 @@ import {
 
 import { CommandLogView } from "./CommandLogView";
 import { HttpEventView } from "./HttpEventView";
+import { PamSessionReplayView } from "./PamSessionReplayView";
 import { TerminalEventView } from "./TerminalEventView";
 
 type Props = {
@@ -29,13 +31,10 @@ export const PamSessionLogsSection = ({ session }: Props) => {
     session.resourceType === PamResourceType.WebApp;
   const isAwsIamSession = session.resourceType === PamResourceType.AwsIam;
   const hasLogs = session.logs.length > 0;
+  const hasReplayTrace = session.resourceType === PamResourceType.WebApp && session.hasReplayTrace;
 
-  return (
-    <div className="flex h-full w-full flex-col gap-4 rounded-lg border border-mineshaft-600 bg-mineshaft-900 p-4">
-      <div className="flex items-center border-b border-mineshaft-400 pb-4">
-        <h3 className="text-lg font-medium text-mineshaft-100">Session Logs</h3>
-      </div>
-
+  const logsContent = (
+    <>
       {isDatabaseSession && hasLogs && <CommandLogView logs={session.logs as TPamCommandLog[]} />}
       {isSSHSession && hasLogs && <TerminalEventView events={session.logs as TTerminalEvent[]} />}
       {isHttpSession && hasLogs && <HttpEventView events={session.logs as THttpEvent[]} />}
@@ -70,6 +69,31 @@ export const PamSessionLogsSection = ({ session }: Props) => {
             </div>
           </div>
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <div className="flex h-full w-full flex-col gap-4 rounded-lg border border-mineshaft-600 bg-mineshaft-900 p-4">
+      <div className="flex items-center border-b border-mineshaft-400 pb-4">
+        <h3 className="text-lg font-medium text-mineshaft-100">Session Logs</h3>
+      </div>
+
+      {hasReplayTrace ? (
+        <Tabs defaultValue="logs" className="min-h-0 flex-1">
+          <TabList>
+            <Tab value="logs">Logs</Tab>
+            <Tab value="replay">Replay</Tab>
+          </TabList>
+          <TabPanel value="logs" className="min-h-0 flex-1">
+            {logsContent}
+          </TabPanel>
+          <TabPanel value="replay" className="min-h-0 flex-1">
+            <PamSessionReplayView sessionId={session.id} />
+          </TabPanel>
+        </Tabs>
+      ) : (
+        logsContent
       )}
     </div>
   );

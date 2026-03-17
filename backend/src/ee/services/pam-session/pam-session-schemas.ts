@@ -42,7 +42,9 @@ export const HttpResponseEventSchema = HttpBaseEventSchema.extend({
 export const HttpEventSchema = z.discriminatedUnion("eventType", [HttpRequestEventSchema, HttpResponseEventSchema]);
 
 export const SanitizedSessionSchema = PamSessionsSchema.omit({
-  encryptedLogsBlob: true
+  encryptedLogsBlob: true,
+  encryptedReplayTraceBlob: true
 }).extend({
+  hasReplayTrace: z.boolean(),
   logs: z.array(z.union([PamSessionCommandLogSchema, HttpEventSchema, TerminalEventSchema]))
 });

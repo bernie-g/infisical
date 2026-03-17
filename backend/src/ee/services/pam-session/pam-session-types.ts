@@ -17,3 +17,8 @@ export type TUpdateSessionLogsDTO = {
   sessionId: string;
   logs: (TPamSessionCommandLog | TTerminalEvent | THttpEvent)[];
 };
+
+export type TUpdateSessionReplayTraceDTO = {
+  sessionId: string;
+  trace: Buffer;
+};

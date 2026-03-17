@@ -113,6 +113,7 @@ export type TPamSession = {
   endedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+  hasReplayTrace: boolean;
   logs: TPamSessionLog[];
 };
 

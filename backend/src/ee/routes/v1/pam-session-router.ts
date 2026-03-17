@@ -27,7 +27,13 @@ const SessionCredentialsSchema = z.union([
   WebAppSessionCredentialsSchema
 ]);
 
+const PAM_SESSION_REPLAY_TRACE_BODY_LIMIT = 100 * 1024 * 1024;
+
 export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
+  server.addContentTypeParser("application/zip", { parseAs: "buffer" }, (_, body, done) => {
+    done(null, body);
+  });
+
   // Meant to be hit solely by gateway identities
   server.route({
     method: "GET",
@@ -101,7 +107,8 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
       response: {
         200: z.object({
           session: PamSessionsSchema.omit({
-            encryptedLogsBlob: true
+            encryptedLogsBlob: true,
+            encryptedReplayTraceBlob: true
           })
         })
       }
@@ -112,6 +119,56 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
         {
           sessionId: req.params.sessionId,
           logs: req.body.logs
+        },
+        req.permission
+      );
+
+      await server.services.auditLog.createAuditLog({
+        ...req.auditLogInfo,
+        orgId: req.permission.orgId,
+        projectId,
+        event: {
+          type: EventType.PAM_SESSION_LOGS_UPDATE,
+          metadata: {
+            sessionId: req.params.sessionId,
+            accountName: session.accountName
+          }
+        }
+      });
+
+      return { session };
+    }
+  });
+
+  server.route({
+    method: "POST",
+    url: "/:sessionId/replay-trace",
+    config: {
+      rateLimit: writeLimit
+    },
+    bodyLimit: PAM_SESSION_REPLAY_TRACE_BODY_LIMIT,
+    schema: {
+      description: "Upload PAM session replay trace",
+      params: z.object({
+        sessionId: z.string().uuid()
+      }),
+      consumes: ["application/zip"],
+      body: z.instanceof(Buffer),
+      response: {
+        200: z.object({
+          session: PamSessionsSchema.omit({
+            encryptedLogsBlob: true,
+            encryptedReplayTraceBlob: true
+          })
+        })
+      }
+    },
+    onRequest: verifyAuth([AuthMode.IDENTITY_ACCESS_TOKEN]),
+    handler: async (req) => {
+      const { session, projectId } = await server.services.pamSession.updateReplayTraceById(
+        {
+          sessionId: req.params.sessionId,
+          trace: req.body
         },
         req.permission
       );
@@ -148,7 +205,8 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
       response: {
         200: z.object({
           session: PamSessionsSchema.omit({
-            encryptedLogsBlob: true
+            encryptedLogsBlob: true,
+            encryptedReplayTraceBlob: true
           })
         })
       }
@@ -211,6 +269,47 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
       });
 
       return response;
+    }
+  });
+
+  server.route({
+    method: "GET",
+    url: "/:sessionId/replay-trace",
+    config: {
+      rateLimit: readLimit
+    },
+    schema: {
+      description: "Get PAM session replay trace",
+      params: z.object({
+        sessionId: z.string().uuid()
+      }),
+      response: {
+        200: z.instanceof(Buffer)
+      }
+    },
+    onRequest: verifyAuth([AuthMode.JWT]),
+    handler: async (req, res) => {
+      const { trace, projectId } = await server.services.pamSession.getReplayTraceById(
+        req.params.sessionId,
+        req.permission
+      );
+
+      await server.services.auditLog.createAuditLog({
+        ...req.auditLogInfo,
+        orgId: req.permission.orgId,
+        projectId,
+        event: {
+          type: EventType.PAM_SESSION_GET,
+          metadata: {
+            sessionId: req.params.sessionId
+          }
+        }
+      });
+
+      res.header("Content-Type", "application/zip");
+      res.header("Content-Disposition", `inline; filename=\"pam-session-${req.params.sessionId}-trace.zip\"`);
+
+      return trace;
     }
   });
 
