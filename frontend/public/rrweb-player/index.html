@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>rrweb Session Replay</title>
+    <link rel="stylesheet" href="/rrweb-player/style.css" />
+    <link rel="stylesheet" href="/rrweb-player/viewer.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="app-header">
+        <div>
+          <div class="eyebrow">PAM Session Replay</div>
+          <h1>rrweb Viewer</h1>
+        </div>
+        <div id="status" class="status-pill">Waiting for recording...</div>
+      </div>
+      <div id="player-root" class="player-root"></div>
+    </div>
+
+    <script src="/rrweb-player/rrweb.min.js"></script>
+    <script src="/rrweb-player/index.js"></script>
+    <script src="/rrweb-player/viewer.js"></script>
+  </body>
+</html>

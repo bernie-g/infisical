@@ -11,13 +11,18 @@ type Props = {
   sessionId: string;
 };
 
+type TRRWebRecording = {
+  format: "rrweb";
+  events: unknown[];
+};
+
 export const PamSessionReplayView = ({ sessionId }: Props) => {
   const traceUrl = `/api/v1/pam/sessions/${sessionId}/replay-trace`;
-  const traceViewerSrc = "/playwright-trace-viewer/index.html";
+  const traceViewerSrc = "/rrweb-player/index.html";
   const [isOpening, setIsOpening] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const fetchTraceBlob = async () => {
+  const fetchReplayBlob = async () => {
     const response = await apiRequest.get(traceUrl, {
       responseType: "blob"
     });
@@ -25,55 +30,35 @@ export const PamSessionReplayView = ({ sessionId }: Props) => {
     return response.data as Blob;
   };
 
-  const handleOpenReplayViewer = async () => {
-    const viewerWindow = window.open("", "_blank");
-    if (!viewerWindow) {
-      createNotification({
-        type: "error",
-        text: "Unable to open the replay viewer window. Please allow pop-ups and try again."
-      });
-      return;
+  const fetchReplayRecording = async (): Promise<TRRWebRecording> => {
+    const replayBlob = await fetchReplayBlob();
+    const parsed = JSON.parse(await replayBlob.text()) as TRRWebRecording;
+
+    if (parsed.format !== "rrweb" || !Array.isArray(parsed.events)) {
+      throw new Error("Invalid rrweb recording payload");
     }
 
+    return parsed;
+  };
+
+  const handleOpenReplayViewer = async () => {
     setIsOpening(true);
 
     try {
-      const traceBlob = await fetchTraceBlob();
-      viewerWindow.location.href = traceViewerSrc;
+      const recording = await fetchReplayRecording();
+      const storageKey = `pam-rrweb-replay:${sessionId}:${Date.now()}`;
+      localStorage.setItem(storageKey, JSON.stringify(recording));
 
-      const traceFile = new File([traceBlob], `pam-session-${sessionId}-trace.zip`, {
-        type: "application/zip"
-      });
-
-      let attempts = 0;
-      const maxAttempts = 40;
-      const sendTraceToViewer = () => {
-        if (viewerWindow.closed) {
-          window.clearInterval(intervalId);
-          return;
-        }
-
-        attempts += 1;
-        viewerWindow.postMessage(
-          {
-            method: "load",
-            params: {
-              trace: traceFile
-            }
-          },
-          window.location.origin
-        );
-
-        if (attempts >= maxAttempts) {
-          window.clearInterval(intervalId);
-        }
-      };
-
-      const intervalId = window.setInterval(sendTraceToViewer, 250);
-      sendTraceToViewer();
-      window.setTimeout(() => window.clearInterval(intervalId), maxAttempts * 250);
+      const viewerWindow = window.open(`${traceViewerSrc}?recordingKey=${encodeURIComponent(storageKey)}`, "_blank");
+      if (!viewerWindow) {
+        localStorage.removeItem(storageKey);
+        createNotification({
+          type: "error",
+          text: "Unable to open the replay viewer window. Please allow pop-ups and try again."
+        });
+        return;
+      }
     } catch {
-      viewerWindow.close();
       createNotification({
         type: "error",
         text: "Failed to load the session replay trace."
@@ -87,8 +72,8 @@ export const PamSessionReplayView = ({ sessionId }: Props) => {
     setIsDownloading(true);
 
     try {
-      const traceBlob = await fetchTraceBlob();
-      FileSaver.saveAs(traceBlob, `pam-session-${sessionId}-trace.zip`);
+      const replayBlob = await fetchReplayBlob();
+      FileSaver.saveAs(replayBlob, `pam-session-${sessionId}-replay.json`);
     } catch {
       createNotification({
         type: "error",
@@ -104,8 +89,8 @@ export const PamSessionReplayView = ({ sessionId }: Props) => {
       <div className="mx-auto flex max-w-xl flex-col items-center text-center">
         <h4 className="mb-3 text-xl font-medium text-white">Session Replay Ready</h4>
         <p className="mb-6 text-sm text-bunker-300">
-          The Playwright trace viewer opens in a separate page so it can run without the parent app&apos;s iframe
-          restrictions.
+          The rrweb replay viewer opens in a separate page so it can run cleanly outside the parent app&apos;s CSP and
+          iframe restrictions.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button

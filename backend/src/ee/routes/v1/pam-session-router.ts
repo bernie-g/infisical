@@ -33,6 +33,9 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
   server.addContentTypeParser("application/zip", { parseAs: "buffer" }, (_, body, done) => {
     done(null, body);
   });
+  server.addContentTypeParser("application/octet-stream", { parseAs: "buffer" }, (_, body, done) => {
+    done(null, body);
+  });
 
   // Meant to be hit solely by gateway identities
   server.route({
@@ -152,7 +155,7 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
       params: z.object({
         sessionId: z.string().uuid()
       }),
-      consumes: ["application/zip"],
+      consumes: ["application/octet-stream"],
       body: z.instanceof(Buffer),
       response: {
         200: z.object({
@@ -306,8 +309,8 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
         }
       });
 
-      res.header("Content-Type", "application/zip");
-      res.header("Content-Disposition", `inline; filename=\"pam-session-${req.params.sessionId}-trace.zip\"`);
+      res.header("Content-Type", "application/json");
+      res.header("Content-Disposition", `inline; filename=\"pam-session-${req.params.sessionId}-replay.json\"`);
 
       return trace;
     }
